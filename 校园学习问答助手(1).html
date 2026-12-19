@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校园学习问答助手 · Campus Learning Q&A Assistant</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#ffffff; --ink:#1c2434; --muted:#65708a;
+  --brand:#2f6df6; --brand2:#1348c9; --ai:#eef3ff; --user:#2f6df6;
+  --line:#e4e8f0; --ok:#1a9c5b; --warn:#d98324; --chip:#eef1f8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+a{color:var(--brand)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+header.hero{background:linear-gradient(135deg,#1348c9,#2f6df6);color:#fff;padding:22px 0 26px}
+.hero .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.hero h1{font-size:clamp(20px,4vw,26px);margin:0}
+.hero p{margin:2px 0 0;font-size:14px;opacity:.9}
+nav.tabs{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.tab{border:1px solid var(--line);background:#fff;color:var(--muted);
+  padding:9px 14px;border-radius:10px;font-size:15px;cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+main{padding:20px 0 40px}
+.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 4px 18px rgba(20,40,90,.05);overflow:hidden}
+.chat{display:flex;flex-direction:column;height:min(72vh,640px)}
+.chat .log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;background:#fbfcfe}
+.msg{display:flex;gap:10px;max-width:88%}
+.msg .av{width:34px;height:34px;border-radius:10px;flex:none;display:flex;
+  align-items:center;justify-content:center;font-size:18px;color:#fff}
+.msg.ai .av{background:var(--brand2)} .msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.user .av{background:#7a879f}
+.bubble{padding:11px 14px;border-radius:14px;font-size:15px}
+.msg.ai .bubble{background:var(--ai);border-top-left-radius:4px}
+.msg.user .bubble{background:var(--user);color:#fff;border-top-right-radius:4px}
+.bubble .src{margin-top:8px;font-size:12px;color:var(--muted);border-top:1px dashed #c9d4f2;padding-top:6px}
+.bubble b{color:var(--brand2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:#fff}
+.chip{background:var(--chip);border:none;color:var(--brand2);padding:8px 12px;
+  border-radius:20px;font-size:13px;cursor:pointer;min-height:36px}
+.chip:hover{background:#dde6ff}
+.composer{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);background:#fff}
+.composer textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:12px;
+  padding:10px 12px;font-size:15px;font-family:inherit;height:48px}
+.composer textarea:focus{outline:2px solid var(--brand);border-color:transparent}
+.send{background:var(--brand);color:#fff;border:none;border-radius:12px;padding:0 20px;
+  font-size:15px;cursor:pointer;min-width:72px;min-height:48px}
+.send:disabled{opacity:.5;cursor:not-allowed}
+.grid2{display:grid;grid-template-columns:1fr;gap:16px}
+.form,.out{padding:18px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:14px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field select,.field input,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);
+  border-radius:10px;font-size:15px;font-family:inherit;background:#fff}
+.btn{background:var(--brand);color:#fff;border:none;border-radius:10px;padding:11px 18px;
+  font-size:15px;cursor:pointer;min-height:44px;width:100%}
+.btn.ghost{background:#eef1f8;color:var(--brand2);margin-top:8px}
+.out .res{white-space:pre-wrap;background:#fbfcfe;border:1px solid var(--line);
+  border-radius:12px;padding:14px;min-height:120px;font-size:15px}
+.tip{font-size:13px;color:var(--muted);margin-top:8px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:18px 0 30px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#e8f6ee;color:var(--ok);margin-right:6px}
+@media(min-width:720px){
+  .chat{height:600px}
+  .grid2{grid-template-columns:1fr 1fr}
+  .grid2.plan{grid-template-columns:340px 1fr}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="logo">🎓</div>
+    <div>
+      <h1>校园学习问答助手</h1>
+      <p>基于大语言模型 + 检索增强生成（RAG）的智能答疑系统 · 课程问答 / 知识讲解 / 学习规划 / 错题归因</p>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <div class="wrap">
+    <button class="tab" role="tab" aria-selected="true" data-p="qa">💬 课程问答</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="exp">📖 知识点讲解</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="plan">🗓 学习规划</button>
+    <button class="tab" role="tab" aria-selected="false" data-p="err">🔍 错题归因</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <!-- 课程问答 -->
+  <section class="panel active" id="p-qa" role="tabpanel">
+    <div class="card">
+      <div class="chat">
+        <div class="log" id="log">
+          <div class="msg ai"><div class="av">🤖</div><div class="bubble">
+            你好，我是校园学习问答助手 👋<br>可以问我课程概念、知识点或学习安排。试试点击下方建议，或直接输入问题。</div></div>
+        </div>
+        <div class="chips" id="chips">
+          <button class="chip">什么是检索增强生成 RAG？</button>
+          <button class="chip">提示词工程有什么作用？</button>
+          <button class="chip">大模型为什么会产生幻觉？</button>
+          <button class="chip">Transformer 架构的核心是什么？</button>
+        </div>
+        <div class="composer">
+          <textarea id="input" placeholder="输入你的课程问题…" aria-label="提问输入框"></textarea>
+          <button class="send" id="send">发送</button>
+        </div>
+      </div>
+    </div>
+    <p class="tip">演示说明：本页内置离线课程知识库，按关键词检索作答，模拟真实系统的「检索 + 生成」流程；正式系统接入大模型 API 后可处理更开放的问题。</p>
+  </section>
+
+  <!-- 知识点讲解 -->
+  <section class="panel" id="p-exp" role="tabpanel">
+    <div class="card"><div class="grid2">
+      <div class="form">
+        <h3>选择要讲解的知识点</h3>
+        <div class="field"><label for="kpick">知识点</label>
+          <select id="kpick"></select></div>
+        <div class="field"><label for="depth">讲解深度</label>
+          <select id="depth">
+            <option value="brief">简明（一句话定义）</option>
+            <option value="full" selected>标准（定义+分层+举例）</option>
+            <option value="deep">深入（含原理与局限）</option>
+          </select></div>
+        <button class="btn" id="kgo">开始讲解</button>
+        <button class="btn ghost" id="kreset">重置</button>
+      </div>
+      <div class="out"><h3>讲解结果</h3><div class="res" id="kres">请选择知识点后点击「开始讲解」。</div></div>
+    </div></div>
+  </section>
+
+  <!-- 学习规划 -->
+  <section class="panel" id="p-plan" role="tabpanel">
+    <div class="card"><div class="grid2 plan">
+      <div class="form">
+        <h3>生成复习规划</h3>
+        <div class="field"><label for="days">剩余天数（1-30）</label>
+          <input id="days" type="number" min="1" max="30" value="7"></div>
+        <div class="field"><label for="weak">薄弱章节（可多写）</label>
+          <input id="weak" type="text" placeholder="如：RAG、提示词工程" value="RAG、幻觉控制"></div>
+        <div class="field"><label for="hours">每天可投入小时</label>
+          <select id="hours"><option>2</option><option selected>4</option><option>6</option></select></div>
+        <button class="btn" id="pgen">生成规划</button>
+        <button class="btn ghost" id="preset">重置</button>
+      </div>
+      <div class="out"><h3>分阶段复习建议</h3><div class="res" id="pres">填写参数后点击「生成规划」。</div></div>
+    </div></div>
+  </section>
+
+  <!-- 错题归因 -->
+  <section class="panel" id="p-err" role="tabpanel">
+    <div class="card"><div class="grid2">
+      <div class="form">
+        <h3>粘贴你的错题</h3>
+        <div class="field"><label for="qtext">题干 / 你的作答</label>
+          <textarea id="qtext" rows="4" placeholder="例如：判断题——RAG 一定能消除大模型幻觉。我的答案：正确">RAG 一定能完全消除大模型的幻觉。</textarea></div>
+        <button class="btn" id="ego">分析错因</button>
+        <button class="btn ghost" id="ereset">重置</button>
+      </div>
+      <div class="out"><h3>错因诊断与改进建议</h3><div class="res" id="eres">提交后在此显示错因分析与改进建议。</div></div>
+    </div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    陇东学院 · 文学与历史文化学院　《人工智能导论》课程设计<br>
+    基于大语言模型 + RAG 的校园学习问答助手（离线演示版）　2026-12
+  </div>
+</footer>
+
+<script>
+// ---------- 离线知识库 ----------
+const KB = [
+ {k:['rag','检索增强','retrieval','检索生成'],
+  t:'检索增强生成（RAG）',
+  d:'RAG 是把外部知识库检索与大模型生成结合的技术。',
+  layers:['1) 先把课程资料切块并做成向量索引；','2) 用户提问时先检索最相关的若干片段；','3) 把片段作为上下文注入提示词，让模型基于给定材料作答。'],
+  e:'例：问“某课程概念”，系统先从知识库召回该概念讲义片段，再据此生成贴合课程的回答，而不是凭空发挥。',
+  src:'知识库命中：《相关技术介绍 2.2 检索增强生成》'},
+ {k:['提示词','prompt','prompt engineering','工程'],
+  t:'提示词工程',
+  d:'提示词工程是通过设计输入指令来约束模型任务目标、格式与风格的方法。',
+  layers:['1) 明确角色与任务；','2) 给出输出结构与约束；','3) 必要时加入思维链或示例引导逐步推理。'],
+  e:'例：讲解类提示词要求“先定义、再分层、最后举一个贴近课程的例子，无依据时说明不确定”。',
+  src:'知识库命中：《相关技术介绍 2.1 大语言模型与提示词工程》'},
+ {k:['幻觉','hallucination','编造','胡说'],
+  t:'大模型幻觉',
+  d:'幻觉指模型生成看似合理但与事实不符或凭空捏造的内容。',
+  layers:['1) 成因：模型按概率续写，缺乏事实校验机制；','2) 缓解：用 RAG 约束作答范围；','3) 增加“不确定即声明”策略与多模型校验。'],
+  e:'例：问知识库外的冷门问题时，理想行为是“说明不确定”，而不是编造答案。',
+  src:'知识库命中：《问题、挑战与优化 第7章》'},
+ {k:['transformer','架构','注意力','attention','自注意力'],
+  t:'Transformer 架构',
+  d:'Transformer 是一种基于自注意力机制的神经网络架构，是大语言模型的基础。',
+  layers:['1) 用自注意力建模长距离依赖；','2) 编码器-解码器结构；','3) 通过海量语料预训练获得语言理解与生成能力。'],
+  e:'例：模型能在长段落里抓住关键词之间的关系，正依赖于注意力机制。',
+  src:'知识库命中：《相关技术介绍 2.1》+ Vaswani 等, 2017'},
+ {k:['规划','复习','学习安排','计划'],
+  t:'个性化学习规划',
+  d:'系统结合课程进度与薄弱点，生成分阶段复习建议。',
+  layers:['1) 摸底：梳理已学与待巩固章节；','2) 分配：按剩余时间分基础/强化/冲刺；','3) 反馈：随错题情况动态调整重点。'],
+  e:'例：距考试 7 天、薄弱点为 RAG，则安排前 3 天补概念、中间 2 天做练习、最后 2 天模拟。',
+  src:'知识库命中：《需求分析 R3 学习规划推荐》'},
+ {k:['多轮','上下文','追问','对话'],
+  t:'多轮对话能力',
+  d:'系统保留历史对话上下文，支持连续追问。',
+  layers:['1) 每轮把历史问题与答案拼入提示词；','2) 结合指代理解“上一问”的内容；','3) 保持回答连贯、不重复。'],
+  e:'例：先问“什么是RAG”，再问“那它能解决什么问题”，系统能理解“它”指 RAG。',
+  src:'知识库命中：《需求分析 R5 多轮对话》'},
+];
+const STOP = ['的','了','是','什么','怎么','如何','请问','吗','呢','？','?','，',','];
+
+function retrieve(q){
+  const ql = q.toLowerCase();
+  let best=null, score=0;
+  for(const it of KB){
+    let s=0;
+    for(const key of it.k){ if(ql.includes(key)) s+=key.length; }
+    for(const ch of q){ /* 中文单字弱匹配 */ }
+    if(s>score){score=s;best=it;}
+  }
+  return best;
+}
+
+function answer(q){
+  const hit = retrieve(q);
+  if(hit){
+    const body = '<b>'+hit.t+'</b><br>'+hit.d+'<br>'+hit.layers.join('<br>')+
+      '<br>举例：'+hit.e+'<div class="src">'+hit.src+'</div>';
+    return {html:body, matched:true};
+  }
+  const fallback = '这个问题我暂时没有找到匹配的知识点。<br>建议：<b>换用更具体的课程术语</b>提问，或点击下方知识点卡片。<br>（正式系统接入大模型 API 后可结合检索结果作答；若知识库无相关内容，会明确告知“不确定”以避免编造。）';
+  return {html:fallback, matched:false};
+}
+
+// ---------- 课程问答 ----------
+const log = document.getElementById('log');
+const input = document.getElementById('input');
+const send = document.getElementById('send');
+function addMsg(who,html){
+  const m=document.createElement('div'); m.className='msg '+who;
+  const av=document.createElement('div'); av.className='av'; av.textContent = who==='user'?'我':'🤖';
+  const b=document.createElement('div'); b.className='bubble'; b.innerHTML=html;
+  m.appendChild(av); m.appendChild(b); log.appendChild(m); log.scrollTop=log.scrollHeight;
+}
+function doSend(){
+  const q=input.value.trim(); if(!q)return;
+  addMsg('user', escapeHtml(q)); input.value=''; send.disabled=true;
+  setTimeout(()=>{ const r=answer(q); addMsg('ai', r.html); send.disabled=false; input.focus(); }, 380);
+}
+send.addEventListener('click',doSend);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doSend();}});
+document.getElementById('chips').addEventListener('click',e=>{
+  if(e.target.classList.contains('chip')){ input.value=e.target.textContent; doSend(); }
+});
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ---------- 知识点讲解 ----------
+const kpick=document.getElementById('kpick');
+KB.forEach((it,i)=>{const o=document.createElement('option');o.value=i;o.textContent=it.t;kpick.appendChild(o);});
+function explain(){
+  const it=KB[+kpick.value]; const depth=document.getElementById('depth').value;
+  let html='';
+  if(depth==='brief'){ html='<b>'+it.t+'</b><br>'+it.d+'<div class="src">'+it.src+'</div>'; }
+  else if(depth==='full'){ html='<b>'+it.t+'</b><br>'+it.d+'<br>'+it.layers.join('<br>')+'<br>'+it.e+'<div class="src">'+it.src+'</div>'; }
+  else { html='<b>'+it.t+'</b><br>'+it.d+'<br>'+it.layers.join('<br>')+
+    '<br>'+it.e+
+    '<br><b>原理与局限：</b>该能力依赖检索质量与提示词约束；当知识库覆盖不足或问题超出训练/检索范围时，仍可能出现不贴合或幻觉，需配合“不确定即声明”与多模型校验。<div class="src">'+it.src+'</div>'; }
+  document.getElementById('kres').innerHTML=html;
+}
+document.getElementById('kgo').addEventListener('click',explain);
+document.getElementById('kreset').addEventListener('click',()=>{kpick.selectedIndex=0;document.getElementById('depth').value='full';document.getElementById('kres').textContent='请选择知识点后点击「开始讲解」。';});
+document.getElementById('kgo').click();
+
+// ---------- 学习规划 ----------
+function genPlan(){
+  let d=+document.getElementById('days').value; const h=document.getElementById('hours').value;
+  const weak=(document.getElementById('weak').value||'').split(/[、,，\s]+/).filter(Boolean);
+  if(!(d>=1&&d<=30)){document.getElementById('pres').innerHTML='⚠ 剩余天数请在 1—30 之间。';return;}
+  const base=Math.max(1,Math.round(d*0.45)), mid=Math.max(1,Math.round(d*0.3)), last=Math.max(1,d-base-mid);
+  const wk=weak.length?weak.join('、'):'重点章节';
+  let out='📚 距考试 '+d+' 天 · 每天约 '+h+' 小时的分阶段规划\n\n';
+  out+='【第 1—'+base+' 天 · 基础巩固】\n· 通读讲义，重建知识框架与概念卡片\n· 重点：'+wk+'\n\n';
+  out+='【第 '+(base+1)+'—'+(base+mid)+' 天 · 强化练习】\n· 结合系统「课程问答 / 错题归因」反复练典型题\n· 针对错题定位错因并回补相关知识点\n\n';
+  out+='【第 '+(base+mid+1)+'—'+d+' 天 · 冲刺模考】\n· 模拟测试 + 用「知识点讲解」快速过薄弱点\n· 考前一晚只看框架，不再攻新题\n';
+  document.getElementById('pres').innerHTML=escapeHtml(out).replace(/\n/g,'<br>');
+}
+document.getElementById('pgen').addEventListener('click',genPlan);
+document.getElementById('preset').addEventListener('click',()=>{document.getElementById('days').value=7;document.getElementById('weak').value='RAG、幻觉控制';document.getElementById('hours').value='4';document.getElementById('pres').textContent='填写参数后点击「生成规划」。';});
+document.getElementById('pgen').click();
+
+// ---------- 错题归因 ----------
+function errDiag(){
+  const t=document.getElementById('qtext').value.trim();
+  if(!t){document.getElementById('eres').textContent='请先粘贴题干或作答。';return;}
+  let cause,fix,level='概念理解偏差';
+  if(/一定|完全|所有|绝对|必然/.test(t)){cause='绝对化表述：忽略了技术的能力边界与例外情况（如 RAG 只能“缓解”而非“消除”幻觉）。';
+    fix='把“一定能/完全”改为“能缓解/部分改善”，并注意限定条件与反例。';level='易错点：过度绝对化';}
+  else if(t.length<6){cause='题干信息不足，难以定位具体错因。';fix='补充完整题目条件与你的作答过程后再分析。';level='信息不足';}
+  else{cause='可能是概念定义不清或答非所问，未抓住关键词的适用条件。';fix='先写出该概念的定义，再对照题干判断是否满足适用条件。';level='概念辨析';}
+  let out='🔍 错因诊断\n【类型】'+level+'\n【原因】'+cause+'\n【改进】'+fix+'\n\n【参考对照】\n'+escapeHtml(t);
+  document.getElementById('eres').innerHTML=escapeHtml(out).replace(/\n/g,'<br>');
+}
+document.getElementById('ego').addEventListener('click',errDiag);
+document.getElementById('ereset').addEventListener('click',()=>{document.getElementById('qtext').value='';document.getElementById('eres').textContent='提交后在此显示错因分析与改进建议。';});
+document.getElementById('ego').click();
+
+// ---------- 选项卡切换 ----------
+document.querySelectorAll('.tab').forEach(tb=>{
+  tb.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected','false'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    tb.setAttribute('aria-selected','true');
+    document.getElementById('p-'+tb.dataset.p).classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
